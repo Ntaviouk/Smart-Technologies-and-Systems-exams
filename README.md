@@ -50,3 +50,8 @@ Repo → **Settings → Pages → Build and deployment → Source: GitHub Action
 node scripts/build.mjs      # валідація + збірка у dist/
 npm run serve               # збірка + http://localhost:8080
 ```
+
+## На телефоні (iPhone)
+
+Інтерфейс адаптований під iPhone 14 Pro: safe-area (Dynamic Island, жестова смуга), великі зони натискання, кнопка «Далі» / «Перевірити» зафіксована внизу під великим пальцем, темна тема за системою.
+Щоб відкривати як застосунок: Safari → Поділитися → **На початковий екран**.

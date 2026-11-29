@@ -66,6 +66,7 @@
   // ---------- home ----------
   function renderHome() {
     session = null;
+    app.classList.remove('quiz');
     const P = pool();
     const mastered = P.filter(isMastered).length;
     const mistakes = P.filter(isMistake).length;
@@ -73,7 +74,7 @@
 
     const selected = new Set(prefs.topics ?? DATA.lectures.map((l) => l.id));
 
-    const srcSeg = h('div', { class: 'seg' },
+    const srcSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Джерело питань' },
       [['all', 'Усі'], ['lecture', 'З лекцій'], ['gen', 'Згенеровані']].map(([v, t]) =>
         h('button', { class: prefs.src === v ? 'on' : '', onclick: () => { prefs.src = v; save(LS_PREFS, prefs); renderHome(); } }, t)));
 
@@ -108,7 +109,7 @@
         h('div', { class: 'stat' }, h('b', {}, seen), 'переглянуто'),
         h('div', { class: 'stat' }, h('b', {}, mastered), 'засвоєно'),
         h('div', { class: 'stat' }, h('b', {}, mistakes), 'помилок')),
-      h('div', { class: 'row spread' }, h('span', { class: 'muted' }, 'Джерело питань:'), srcSeg),
+      h('div', { class: 'src-row' }, h('span', { class: 'muted' }, 'Джерело питань:'), srcSeg),
 
       h('h2', {}, 'Тести по темах'),
       h('div', { class: 'grid' }, topicCards),
@@ -117,8 +118,8 @@
       h('div', { class: 'card' },
         h('div', { class: 'muted small' }, 'Обери теми і кількість — питання й варіанти відповідей перемішаються.'),
         h('div', { style: 'margin:10px 0' }, topicChecks),
-        h('div', { class: 'row' }, 'Кількість:', countSel,
-          h('button', { class: 'primary', onclick: () => {
+        h('div', { class: 'row rand-row' }, h('span', {}, 'Кількість:'), countSel,
+          h('button', { class: 'primary grow', onclick: () => {
             const ids = new Set(prefs.topics ?? DATA.lectures.map((l) => l.id));
             let list = shuffle(pool().filter((q) => ids.has(q.lec)));
             if (prefs.count !== 'all') list = list.slice(0, prefs.count);
@@ -127,7 +128,7 @@
           } }, 'Поїхали'))),
 
       h('h2', {}, 'Слабкі місця'),
-      h('div', { class: 'row' },
+      h('div', { class: 'row stack' },
         h('button', { disabled: !mistakes, onclick: () => start(P.filter(isMistake), 'Робота над помилками') }, `Повторити помилки (${mistakes})`),
         h('button', { disabled: !P.filter((q) => !progress[q.id]).length, onclick: () => start(P.filter((q) => !progress[q.id]), 'Нові питання') },
           `Лише нові (${P.filter((q) => !progress[q.id]).length})`)),
@@ -158,24 +159,27 @@
         h('span', { class: 'k' }, n + 1), h('span', {}, rich(o.text))));
     s.cur.els = optEls;
 
-    const checkBtn = multi ? h('button', { class: 'primary', onclick: () => finish() }, 'Перевірити') : null;
-    s.cur.checkBtn = checkBtn;
-    s.cur.slot = h('div');
+    // нижня панель з головною кнопкою (під великим пальцем): "Перевірити" -> "Далі"
+    const dock = h('div', { class: 'dock' });
+    if (multi) dock.append(h('button', { class: 'primary', onclick: () => finish() }, 'Перевірити'));
+    s.cur.dock = dock;
+    s.cur.slot = h('div', { class: 'result-slot' });
 
+    app.classList.add('quiz');
     app.replaceChildren(
       h('div', { class: 'qhead' },
         h('button', { class: 'ghost', onclick: () => { if (confirm('Вийти з тесту? Прогрес відповідей збережений.')) renderHome(); } }, '← Меню'),
-        h('span', { class: 'muted' }, `${s.title} · ${s.i + 1} / ${s.items.length}`)),
-      h('div', { class: 'bar' }, h('i', { style: `width:${(s.i / s.items.length) * 100}%` })),
+        h('span', { class: 'muted qtitle' }, `${s.title} · ${s.i + 1}/${s.items.length}`),
+        h('div', { class: 'bar' }, h('i', { style: `width:${(s.i / s.items.length) * 100}%` }))),
       h('div', { class: 'card' },
         h('div', { class: 'row spread' },
           h('span', { class: 'badge' }, q.lecTitle),
           h('span', { class: 'badge' }, q.src === 'lecture' ? 'з лекції' : 'згенероване')),
         h('div', { class: 'qtext' }, rich(q.q)),
-        multi && h('div', { class: 'muted small', style: 'margin:-8px 0 12px' }, 'Обери всі правильні відповіді'),
+        multi && h('div', { class: 'muted small multi-hint' }, 'Обери всі правильні відповіді'),
         h('div', { class: 'opts' }, optEls),
-        s.cur.slot,
-        checkBtn && h('div', { class: 'actions' }, checkBtn)));
+        s.cur.slot),
+      dock);
     window.scrollTo(0, 0);
   }
 
@@ -201,7 +205,7 @@
       else if (!o.ok && was) el.classList.add('wrong');
       else if (o.ok && !was) el.classList.add('missed');
     });
-    if (c.checkBtn) c.checkBtn.remove();
+    c.dock.replaceChildren();
 
     const p = progress[c.q.id] || { n: 0, c: 0, last: null };
     p.n++; if (ok) p.c++; p.last = ok ? 1 : 0;
@@ -211,10 +215,11 @@
     const last = s.i === s.items.length - 1;
     c.slot.replaceChildren(
       h('div', { class: 'verdict ' + (ok ? 'ok' : 'bad') }, ok ? '✓ Правильно' : '✗ Неправильно'),
-      c.q.explain && h('div', { class: 'explain' }, rich(c.q.explain)),
-      h('div', { class: 'actions' },
-        h('button', { class: 'primary', id: 'next', onclick: next }, last ? 'Результат' : 'Далі →')));
+      c.q.explain && h('div', { class: 'explain' }, rich(c.q.explain)));
+    c.dock.append(h('button', { class: 'primary', id: 'next', onclick: next }, last ? 'Результат' : 'Далі →'));
     document.getElementById('next')?.focus({ preventScroll: true });
+    // щоб пояснення не ховалось за нижньою панеллю
+    c.slot.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   function next() { session.i++; renderQuestion(); }
@@ -223,6 +228,7 @@
   function renderResult() {
     const s = session;
     s.cur = null;
+    app.classList.remove('quiz');
     const good = s.log.filter((l) => l.ok).length;
     const wrong = s.log.filter((l) => !l.ok);
     const pct = s.log.length ? Math.round((good / s.log.length) * 100) : 0;
