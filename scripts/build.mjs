@@ -11,7 +11,7 @@ const { errors, warnings, stats } = validate(lectures);
 console.log(`Лекцій: ${lectures.length}, питань: ${stats.totalQuestions}`);
 console.log(
   `Правильна = найдовша у ${(stats.longestShare * 100).toFixed(0)}% питань з одною відповіддю ` +
-    `(${stats.longestCount}/${stats.singles}), середнє відношення довжини: ${stats.avgRatio.toFixed(2)}`
+    `(${stats.longestCount}/${stats.singles}), найкоротша — ${(stats.shortestShare * 100).toFixed(0)}%, середнє відношення довжини: ${stats.avgRatio.toFixed(2)}`
 );
 for (const w of warnings) console.warn('⚠️  ' + w);
 for (const e of errors) console.error('❌ ' + e);

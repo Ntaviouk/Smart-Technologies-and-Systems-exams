@@ -12,6 +12,8 @@ export const RULES = {
   ratioWarn: 1.15,
   // глобально: частка питань, де правильна — унікально найдовша. Випадково було б ~1/N (≈25% на 4 варіанти)
   maxLongestShare: 0.4,
+  // дзеркально: щоб не з'явився зворотний перекіс «правильна завжди найкоротша»
+  maxShortestShare: 0.4,
   minQuestionsForGlobalCheck: 12,
 };
 
@@ -42,6 +44,7 @@ export function validate(lectures) {
   const lectureIds = new Set();
   let singles = 0;
   let longestCount = 0;
+  let shortestCount = 0;
   let totalQuestions = 0;
   const ratios = [];
 
@@ -89,10 +92,14 @@ export function validate(lectures) {
       const max = Math.max(...lens);
       const longestIdx = lens.filter((l) => l === max).length === 1 ? lens.indexOf(max) : -1;
       const correctIsLongest = longestIdx >= 0 && okSet.has(longestIdx);
+      const min = Math.min(...lens);
+      const shortestIdx = lens.filter((l) => l === min).length === 1 ? lens.indexOf(min) : -1;
+      const correctIsShortest = shortestIdx >= 0 && okSet.has(shortestIdx);
 
       if (q.correct.length === 1) {
         singles++;
         if (correctIsLongest) longestCount++;
+        if (correctIsShortest) shortestCount++;
       }
       if (ratio > RULES.maxRatioError)
         errors.push(`${P}: правильна відповідь задовга (у ${ratio.toFixed(2)}x довша за неправильні) — вирівняй довжини`);
@@ -107,9 +114,15 @@ export function validate(lectures) {
       `Глобально: у ${(share * 100).toFixed(0)}% питань правильна відповідь найдовша (ліміт ${RULES.maxLongestShare * 100}%). Це і є "ШІ-перекіс" — перепиши частину питань.`
     );
 
+  const shortShare = singles ? shortestCount / singles : 0;
+  if (singles >= RULES.minQuestionsForGlobalCheck && shortShare > RULES.maxShortestShare)
+    errors.push(
+      `Глобально: у ${(shortShare * 100).toFixed(0)}% питань правильна відповідь найкоротша (ліміт ${RULES.maxShortestShare * 100}%) — зворотний перекіс, вирівняй довжини.`
+    );
+
   return {
     errors,
     warnings,
-    stats: { totalQuestions, singles, longestCount, longestShare: share, avgRatio: ratios.length ? mean(ratios) : 0 },
+    stats: { totalQuestions, singles, longestCount, longestShare: share, shortestShare: shortShare, avgRatio: ratios.length ? mean(ratios) : 0 },
   };
 }
