@@ -78,7 +78,7 @@ export function validate(lectures) {
       if (q.correct.length === q.options.length) errors.push(`${P}: усі варіанти правильні — це не питання`);
       if (new Set(q.options.map((o) => o.trim().toLowerCase())).size !== q.options.length)
         errors.push(`${P}: є однакові варіанти відповіді`);
-      if (!['lecture', 'gen'].includes(q.src)) errors.push(`${P}: "src" має бути "lecture" або "gen"`);
+      if (!['lecture', 'gen', 'case'].includes(q.src)) errors.push(`${P}: "src" має бути "lecture", "gen" або "case"`);
       if (!q.explain) warnings.push(`${P}: нема "explain" (пояснення) — додай, воно допомагає вчити`);
       for (const o of q.options) if (TELLS.test(o)) warnings.push(`${P}: варіант "${o}" — шаблонний 'всі/жодна з перелічених', краще без цього`);
 

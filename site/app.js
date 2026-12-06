@@ -75,7 +75,7 @@
     const selected = new Set(prefs.topics ?? DATA.lectures.map((l) => l.id));
 
     const srcSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Джерело питань' },
-      [['all', 'Усі'], ['lecture', 'З лекцій'], ['gen', 'Згенеровані']].map(([v, t]) =>
+      [['all', 'Усі'], ['lecture', 'З лекцій'], ['gen', 'Згенеровані'], ['case', 'Кейси']].map(([v, t]) =>
         h('button', { class: prefs.src === v ? 'on' : '', onclick: () => { prefs.src = v; save(LS_PREFS, prefs); renderHome(); } }, t)));
 
     const topicCards = DATA.lectures.map((l) => {
@@ -174,7 +174,7 @@
       h('div', { class: 'card' },
         h('div', { class: 'row spread' },
           h('span', { class: 'badge' }, q.lecTitle),
-          h('span', { class: 'badge' }, q.src === 'lecture' ? 'з лекції' : 'згенероване')),
+          h('span', { class: 'badge' }, ({ lecture: 'з лекції', gen: 'згенероване', case: 'кейс як на екзамені' })[q.src])),
         h('div', { class: 'qtext' }, rich(q.q)),
         multi && h('div', { class: 'muted small multi-hint' }, 'Обери всі правильні відповіді'),
         h('div', { class: 'opts' }, optEls),
